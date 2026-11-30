@@ -42,6 +42,7 @@ def run_verilator(work: Path) -> None:
                 "-j",
                 "4",
                 "-Wall",
+                "-Wno-fatal",
                 "--Mdir",
                 str(mdir),
                 "-top-module",

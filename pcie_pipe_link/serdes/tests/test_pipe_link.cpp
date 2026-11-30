@@ -6,6 +6,8 @@
 
 static vluint64_t sim_time = 0;
 
+double sc_time_stamp() { return static_cast<double>(sim_time); }
+
 struct Clocks {
     uint64_t next_edge_ps[5]{8000, 4000, 2000, 1000, 500};
     uint64_t half_period_ps[5]{8000, 4000, 2000, 1000, 500};
@@ -184,8 +186,8 @@ int main(int argc, char **argv) {
     uint32_t fom0 = 0;
     for (int i = 0; i < 200; i++) {
         step_ps(500);
-        if ((dut->dsp_phy_mac_phystatus & 1) && get_bits_field(&dut->dsp_phy_mac_fomfeedback[0], 0, 8) != 0) {
-            fom0 = get_bits_field(&dut->dsp_phy_mac_fomfeedback[0], 0, 8);
+        if ((dut->dsp_phy_mac_phystatus & 1) && (dut->dsp_phy_mac_fomfeedback & 0xff) != 0) {
+            fom0 = dut->dsp_phy_mac_fomfeedback & 0xff;
             eq_done = true;
             break;
         }
@@ -264,7 +266,11 @@ int main(int argc, char **argv) {
     for (int i = 0; i < 1000; i++) {
         step_ps(1000);
         if (dut->clocks_aligned == 0x7 &&
-            dut->dsp_active_rate == bif_rate &&
+            // A gated lane retains its last active rate until the clock resumes.
+            (dut->dsp_active_rate & 0x1ff) == (bif_rate & 0x1ff) &&
+            (dut->usp_active_rate & 0x1ff) == (bif_rate & 0x1ff) &&
+            (dut->dsp_active_rate >> 9) == 5 &&
+            (dut->usp_active_rate >> 9) == 5 &&
             (dut->dsp_phy_mac_maxpclkack_n & 0x8) == 0x8 &&
             (dut->dsp_phy_mac_maxpclkack_n & 0x7) == 0x0) {
             bif_ready = true;

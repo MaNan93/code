@@ -6,6 +6,8 @@
 
 static vluint64_t sim_time = 0;
 
+double sc_time_stamp() { return static_cast<double>(sim_time); }
+
 struct ClockState {
     uint64_t next_edge_ps[5]{8000, 4000, 2000, 1000, 500};
     uint64_t half_period_ps[5]{8000, 4000, 2000, 1000, 500};

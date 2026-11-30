@@ -1,5 +1,10 @@
 # pcie_pipe_link
 
+This document describes the **SerDes PIPE implementation used for Gen6** in
+`rtl/`. For the **Original PIPE implementation used for Gen1–Gen5**, see
+[`original_pipe/DESIGN.md`](../original_pipe/DESIGN.md). Select one implementation's
+file list per compilation; the module names are shared and the ports differ.
+
 ## 1. Overview
 
 ### 1.1 Module Summary

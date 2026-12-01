@@ -7,6 +7,8 @@ import subprocess
 import base64
 import json
 import websocket
+import tempfile
+import time
 
 
 BASE = Path(__file__).resolve().parents[1]
@@ -65,18 +67,25 @@ def main():
                   r'<div class="timing-section">\1</div>', body, flags=re.S)
     html.write_text(body, encoding='utf-8')
     pdf = BASE / args.output
+    profile = tempfile.TemporaryDirectory(prefix='pcie_pipe_pdf_', ignore_cleanup_errors=True)
+    browser_log_path = build / 'browser-startup.log'
+    browser_log = browser_log_path.open('w', encoding='utf-8')
     process = subprocess.Popen([args.browser, '--headless', '--disable-gpu', '--no-first-run',
                                 '--allow-file-access-from-files', '--remote-debugging-port=0',
-                                '--user-data-dir=' + str(build / 'browser-profile'), 'about:blank'],
-                               stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
+                                '--user-data-dir=' + profile.name, 'about:blank'],
+                               stdout=subprocess.DEVNULL, stderr=browser_log, text=True,
                                creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     try:
-        for line in process.stderr:
-            if 'DevTools listening on ' in line:
-                address = line.strip().split('DevTools listening on ', 1)[1]
+        deadline = time.monotonic() + 30
+        while True:
+            log = browser_log_path.read_text(encoding='utf-8', errors='replace')
+            endpoint = re.search(r'DevTools listening on (ws://\S+)', log)
+            if endpoint:
+                address = endpoint[1]
                 break
-        else:
-            raise RuntimeError('Browser debugging endpoint unavailable')
+            if process.poll() is not None or time.monotonic() >= deadline:
+                raise RuntimeError('Browser debugging endpoint unavailable after at most 30s: ' + log[-2000:])
+            time.sleep(0.1)
         ws = websocket.create_connection(address, timeout=45, suppress_origin=True)
         sequence = 0
 
@@ -137,7 +146,13 @@ def main():
         ws.close()
     finally:
         process.terminate()
-        process.wait(timeout=10)
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=10)
+        browser_log.close()
+        profile.cleanup()
     assert pdf.is_file() and pdf.read_bytes().startswith(b'%PDF-'), 'PDF export failed'
     print(f'Exported {pdf} ({pdf.stat().st_size:,} bytes)')
 

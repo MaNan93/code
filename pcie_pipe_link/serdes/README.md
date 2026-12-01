@@ -3,7 +3,7 @@
 This directory contains the **SerDes PIPE implementation for Gen6**, including
 lower-rate training and fallback. The **Gen1?Gen5 Original PIPE** implementation
 is maintained separately in [original_pipe/](../original_pipe/README.md).
-See the [architecture selection overview](../README.md). Run the commands below
+See the [combined design PDF](../pcie_pipe_link.pdf). Run the commands below
 from `pcie_pipe_link/serdes/` and compile only this directory's file list.
 
 Point-to-point PCIe PIPE 5/6 SerDes link interconnect model (`Gen1`–`Gen6`) with per-lane bifurcation support, Dynamic MAXPCLK (`pclk_as_phy_input`), PIPE 5.1/6.0 MessageBus, and `always_latch + and` glitch-free clock gating.
@@ -52,3 +52,10 @@ python tests/run_clock_tests_windows.py --verilator <verilator_bin.exe> --verila
 `gcc-ar.exe` must be alongside `g++.exe`. Both runners retain nonfatal Verilator
 warnings in their logs; these standalone regressions do not constitute a full
 controller link or CDC/STA signoff.
+
+Rebuild the combined PDF from both architecture documents (requires Pandoc,
+Chrome and Python websocket-client), from this directory:
+
+```sh
+python docs/export_pdf.py --all-architectures --output ../pcie_pipe_link.pdf
+```

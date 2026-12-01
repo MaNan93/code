@@ -24,7 +24,7 @@ def main():
     sources = ['pcie_pipe_clock_gate.sv', 'pcie_pipe_pclk_switch.sv']
     if args.case == 'link':
         sources += ['pcie_pipe_eq_lane.sv', 'pcie_pipe_status_lane.sv',
-                    'pcie_pipe_lane.sv', 'pcie_pipe_side.sv', 'pcie_pipe_link.sv']
+                    'pcie_pipe_lane.sv', 'pcie_pipe_side.sv', 'pcie_pipe_link_lane.sv', 'pcie_pipe_link.sv']
     test = 'test_clock_switch.cpp' if args.case == 'clock' else 'test_pipe_link.cpp'
     commands = [
         [args.verilator, '--cc', '--exe', '--top-module', top,

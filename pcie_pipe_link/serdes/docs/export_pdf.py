@@ -18,6 +18,8 @@ def main():
     parser.add_argument('--pandoc', default=shutil.which('pandoc'))
     parser.add_argument('--preview', action='store_true')
     parser.add_argument('--output', default='DESIGN.pdf')
+    parser.add_argument('--source', type=Path, default=BASE / 'DESIGN.md')
+    parser.add_argument('--all-architectures', action='store_true')
     args = parser.parse_args()
     build = BASE / 'build' / 'pdf'
     build.mkdir(parents=True, exist_ok=True)
@@ -36,7 +38,15 @@ def main():
 <g fill="#233247" font-family="Arial,sans-serif" font-size="22" text-anchor="middle">
 <text x="145" y="88">DSP Controllers</text><text x="500" y="88">pcie_pipe_link</text><text x="855" y="88">USP Controllers</text>
 </g></svg>''', encoding='utf-8')
-    source = (BASE / 'DESIGN.md').read_text(encoding='utf-8')
+    source = args.source.read_text(encoding='utf-8')
+    if args.all_architectures:
+        source = '# pcie_pipe_link\n\nOriginal PIPE (Gen1-Gen5) and SerDes PIPE (Gen6), both by-lane.\n'
+        for arch in ('original_pipe', 'serdes'):
+            arch_base = BASE.parent / arch
+            chapter = (arch_base / 'DESIGN.md').read_text(encoding='utf-8')
+            chapter = re.sub(r'\]\((docs/[^)]+)\)',
+                             lambda m: '](' + (arch_base / m[1]).as_posix() + ')', chapter)
+            source += '\n' + chapter + '\n'
     source = re.sub(r'```mermaid\n.*?```',
                     f'![Example controller connection]({diagram.as_posix()})', source, flags=re.S)
     md = build / 'DESIGN.print.md'
